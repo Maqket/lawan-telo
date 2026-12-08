@@ -1,0 +1,76 @@
+executePenaltyKick(penState.aimX, power);
+    }
+
+    function finishPenaltyAttempt(isGoal, headline) {
+        penState.turn = 'ROUND_RESULT';
+        const wasAiTurn = penState.isAiShooting;
+
+        if (!wasAiTurn) {
+            if (isGoal) {
+                playerScore++;
+                penState.playerHistory.push('goal');
+            } else {
+                penState.playerHistory.push('miss');
+            }
+        } else {
+            if (isGoal) {
+                aiScore++;
+                penState.aiHistory.push('goal');
+            } else {
+                penState.aiHistory.push('miss');
+            }
+        }
+
+        updateScoreboardUI();
+        renderPenaltyDots();
+        showEventBanner(headline, isGoal ? 'Jaringan tepat menewaskan penjaga gol!' : 'Cubaan gagal membolosi gawang!', 1450);
+        setCommentary(`${headline}`);
+
+        setTimeout(() => {
+            if (gameMode !== 'PENALTY' || gameState !== 'PLAYING') return;
+
+            if (!wasAiTurn) {
+                // Selepas pemain menyepak, giliran AI pula menyepak
+                setupPenaltyTurn('AI_KICK');
+            } else {
+                // Semak pemenang selepas pusingan lengkap
+                const pCount = penState.playerHistory.length;
+                const aCount = penState.aiHistory.length;
+
+                if (pCount >= 5 && aCount >= 5 && playerScore !== aiScore) {
+                    endMatchOrPenalty();
+                } else if (pCount < 5) {
+                    // Semak jika kemenangan awal sudah pasti (contohnya 3-0 selepas 3 sepakan)
+                    const remP = 5 - pCount;
+                    const remA = 5 - aCount;
+                    if (playerScore > aiScore + remA || aiScore > playerScore + remP) {
+                        endMatchOrPenalty();
+                        return;
+                    }
+                    penState.round++;
+                    setupPenaltyTurn('PLAYER_KICK');
+                } else {
+                    // Kematian mengejut (Sudden Death)
+                    penState.round++;
+                    setupPenaltyTurn('PLAYER_KICK');
+                }
+            }
+        }, 1550);
+    }
+
+    function updateScoreboardUI() {
+        playerScoreEl.textContent = playerScore;
+        aiScoreEl.textContent = aiScore;
+        playerTeamNameEl.textContent = playerTeamName;
+        playerTeamBadge.style.backgroundColor = playerColor;
+    }
+
+    function endMatchOrPenalty() {
+        gameState = 'ENDED';
+        audio.playWhistle('long');
+        pauseBtn.classList.add('hidden');
+        touchControls.classList.add('hidden');
+        penaltyPrompt.classList.add('hidden');
+
+        const endResultTitle = document.getElementById('endResultTitle');
+        const endR
